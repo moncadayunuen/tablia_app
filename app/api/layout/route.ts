@@ -1,3 +1,4 @@
+import { rejectUnauthorizedEditor } from '@/app/editor-auth';
 import { getBinding } from '@/db';
 import { defaultColumns, layoutSchema } from '@/lib/columns';
 export const dynamic='force-dynamic';
@@ -8,6 +9,9 @@ export async function GET(){
   }catch(e){console.error(e);return Response.json({error:'No se pudieron cargar los encabezados. Intenta de nuevo.'},{status:503});}
 }
 export async function PUT(request:Request){
+  const rejection = await rejectUnauthorizedEditor(request);
+  if (rejection) return rejection;
+
   try{
     const raw=await request.text();
     if(raw.length>100000)return Response.json({error:'La configuración es demasiado grande.'},{status:400});

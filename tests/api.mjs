@@ -1,6 +1,8 @@
 import assert from 'node:assert/strict';
+import {localSignIn} from './local-sign-in.mjs';
 const url=process.env.ATLAS_TEST_URL||'http://localhost:5173/api/records';
-async function request(method,body,id){const r=await fetch(url+(id?'?id='+id:''),{method,headers:{'Content-Type':'application/json'},body:body?JSON.stringify(body):undefined});return {status:r.status,data:await r.json()};}
+const cookie=await localSignIn(url);
+async function request(method,body,id){const r=await fetch(url+(id?'?id='+id:''),{method,headers:{cookie,'Content-Type':'application/json'},body:body?JSON.stringify(body):undefined});return {status:r.status,data:await r.json()};}
 const initial=await request('GET');assert.equal(initial.status,200);assert.ok(initial.data.length>=5);const base={...initial.data[0],id:'test-family',name:'Familia de prueba'};
 try{
 assert.equal((await request('POST',base)).status,200);

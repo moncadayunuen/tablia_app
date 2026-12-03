@@ -1,6 +1,8 @@
 import assert from 'node:assert/strict';
+import {localSignIn} from './local-sign-in.mjs';
 const base='http://localhost:5173/api';
-async function request(path,method='GET',body){const r=await fetch(base+path,{method,headers:{'Content-Type':'application/json'},body:body?JSON.stringify(body):undefined});return {status:r.status,data:await r.json()};}
+const cookie=await localSignIn(base);
+async function request(path,method='GET',body){const r=await fetch(base+path,{method,headers:{cookie,'Content-Type':'application/json'},body:body?JSON.stringify(body):undefined});return {status:r.status,data:await r.json()};}
 const layout=(await request('/layout')).data;
 const name='CSV test '+crypto.randomUUID();
 const csv=`Sistema analizado,Fuentes del derecho > Prueba CSV [casilla]\n${name},Sí`;

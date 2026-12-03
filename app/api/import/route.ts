@@ -1,3 +1,4 @@
+import { rejectUnauthorizedEditor } from '@/app/editor-auth';
 import {z} from 'zod';
 import {getBinding} from '@/db';
 import {recordSchema} from '@/lib/atlas';
@@ -8,6 +9,9 @@ const input=z.object({csv:z.string().max(1500000),chapter:z.string().trim().max(
 const snapshotSQL="SELECT json_group_array(json_object('id',id,'payload',payload)) AS snapshot FROM (SELECT id,payload FROM records ORDER BY id)";
 async function hash(s:string){const digest=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(s));return Array.from(new Uint8Array(digest),b=>b.toString(16).padStart(2,'0')).join('');}
 export async function POST(request:Request){
+  const rejection = await rejectUnauthorizedEditor(request);
+  if (rejection) return rejection;
+
  try{
  const raw=await request.text();if(raw.length>2000000)return Response.json({error:'El archivo es demasiado grande (máximo 1,5 MB).'}, {status:413});
  const parsed=input.safeParse(JSON.parse(raw));if(!parsed.success)return Response.json({error:'Archivo u opciones inválidos.'},{status:400});
