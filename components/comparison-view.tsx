@@ -11,6 +11,7 @@ import { readTable, tableStorageKey } from '@/lib/local-table';
 import type { Entry } from '@/lib/atlas';
 
 const hiddenHeadings = new Set([
+  'capitulo',
   'orden de importancia',
   'integracion de lagunas',
   'costumbre condicionada',
@@ -31,6 +32,7 @@ function visibleColumns(columns: Column[]): Column[] {
     const visible: Column[] = [];
     for (const column of nodes) {
       if (reachedEnd) break;
+      if (column.field === 'chapter') continue;
       const label = column.label.normalize('NFD').replace(/\p{M}/gu, '').trim().toLowerCase().replace(/\s+/g, ' ');
       if (column.field !== 'name' && /\bjusticia indigena\b/.test(label)) {
         reachedEnd = true;
@@ -62,8 +64,8 @@ function CellValue({ entry, column }: { entry: Entry; column: Leaf }) {
     );
   }
   if (!value) return <span className="missing">Por completar</span>;
-  if (column.field === 'type' || column.field === 'chapter') {
-    return <span className="badge">{column.field === 'chapter' && 'Cap. '}{value}</span>;
+  if (column.field === 'type') {
+    return <span className="badge">{value}</span>;
   }
   return value;
 }
@@ -126,7 +128,7 @@ export default function ComparisonView() {
   ]));
   const hasGroups = rows.some(entry => entry.rowGroup);
   const columnWidths = columns.map(column =>
-    column.field === 'name' ? 220 : column.field === 'countries' ? 205 : column.field === 'chapter' ? 95 : column.input === 'checkbox' ? 58 : 142,
+    column.field === 'name' ? 220 : column.field === 'countries' ? 205 : column.input === 'checkbox' ? 58 : 142,
   );
   const groupWidth = hasGroups ? 142 : 0;
   const width = columnWidths.reduce((total, value) => total + value, groupWidth);
