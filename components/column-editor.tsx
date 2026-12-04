@@ -1,4 +1,5 @@
 'use client';
+import { saveLayout } from '@/lib/local-table';
 import {useState} from 'react';
 import {Plus,ArrowUp,ArrowDown,Trash2,CornerDownRight} from 'lucide-react';
 import {Dialog,DialogContent,DialogTitle,DialogDescription} from '@/components/ui/dialog';
@@ -21,7 +22,7 @@ export default function ColumnEditor({layout,onClose,onSave}:{layout:Layout,onCl
     setError('');const parsed=layoutSchema.safeParse(draft);
     if(!parsed.success){setError(parsed.error.issues[0].message);return;}
     setBusy(true);
-    try{const r=await fetch('/api/layout',{method:'PUT',headers:{'Content-Type':'application/json'},body:JSON.stringify(parsed.data)});const data=await r.json();if(!r.ok)throw new Error((data as {error:string}).error);onSave(layoutSchema.parse(data));}
+    try{onSave(await saveLayout(parsed.data));}
     catch(e){setError((e as Error).message);}finally{setBusy(false);}
   }
 

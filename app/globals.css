@@ -66,3 +66,4 @@ footer{font-size:12px;font-weight:600;letter-spacing:2px}footer span{font-weight
 }
 .view-links { display: flex; flex-wrap: wrap; gap: 8px; }
 .view-links a { text-decoration: none; }
+.local-storage-note { padding: 8px 14px 0; font-size: 14px; }

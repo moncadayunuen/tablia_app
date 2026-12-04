@@ -1,25 +1,29 @@
 # Tablia
 
-Aplicación de estudio en español con tabla comparativa de dos niveles. El proyecto está en `atlas`.
+Aplicación de estudio en español con tabla comparativa de dos niveles.
 
 ## Desarrollo
 
-Requiere Node.js 22.13 o superior. Desde `atlas`:
+Requiere Node.js 22.13 o superior. Desde la raíz del repositorio:
 
 ```sh
 npm ci
 npm run dev
 ```
 
-Al iniciar, Tablia prepara automáticamente las tablas locales que falten, incluida la configuración de encabezados, sin borrar los datos existentes. También puedes ejecutar `npm run db:local`. Los datos locales se conservan en `.wrangler/state`; los datos publicados se guardan en Cloudflare D1 y son independientes del entorno local. Las migraciones de producción se aplican al publicar.
+Los registros, encabezados y preferencias se guardan en `localStorage`. Cada navegador empieza con las cinco familias de ejemplo. La ruta `/` muestra la tabla y `/editar` permite editar la copia del navegador sin iniciar sesión. Los cambios no se comparten entre visitantes ni entre el sitio publicado y localhost.
+
+## Vercel
+
+Importa el repositorio desde su raíz con el preset **Next.js**. Usa `npm run build` y deja el directorio de salida en el valor predeterminado. La aplicación no requiere servicios externos ni variables de entorno para funcionar.
 
 ## Funciones
 
-- Cinco familias iniciales, sin contenido académico inventado; campos listos para completar.
+- Cinco familias iniciales con resúmenes de estudio.
 - Altas, edición y eliminación confirmada. No se puede eliminar un registro con dependientes ni crear un tercer nivel.
 - Búsqueda sin distinción de acentos, filtro por capítulo y orden personalizado, alfabético o por capítulo. El orden personalizado se edita en el formulario de cada registro.
-- Exportación CSV UTF-8 compatible con Excel; PDF mediante el diálogo de impresión del navegador. Los filtros y grupos contraídos afectan la exportación.
-- Validación de datos en servidor y mensajes de error que conservan el formulario.
+- Exportación CSV UTF-8 compatible con Excel; PDF descargable. Los filtros y grupos contraídos afectan la exportación.
+- Validación de datos en el navegador y mensajes de error que conservan el formulario.
 - Herramienta WebMCP opcional para abrir el formulario; nunca guarda sin confirmación en la interfaz.
 
 ## Verificación
@@ -27,12 +31,8 @@ Al iniciar, Tablia prepara automáticamente las tablas locales que falten, inclu
 ```sh
 npx tsc --noEmit
 npm run test:load
-node tests/api.mjs
+npm run build
 ```
-
-La prueba de API requiere el servidor local activo y crea y elimina exclusivamente registros con identificadores `test-*`. No ejecutarla contra producción.
-
-La ruta `/` permite consultar la tabla sin iniciar sesión. La ruta `/editar` requiere una sesión de ChatGPT y que el ID del usuario coincida con la variable del Worker `TABLIA_EDITOR_USER_ID`. Esta variable debe contener el ID de la persona editora para ese Site. Si está ausente, la edición permanece cerrada. Configura el acceso público del Site después de desplegar y comprobar la autorización. En desarrollo local con Vite, el inicio de sesión simulado habilita la edición desde localhost.
 
 ## Marca
 
@@ -50,9 +50,8 @@ En **Importar CSV**, selecciona un archivo UTF-8 (máximo 1,5 MB y 200 filas), r
 
 Los encabezados con `>` crean niveles, por ejemplo `Fuentes del derecho > Escritas > Códigos [casilla]`. Se reutilizan las columnas existentes; una columna convertida en grupo conserva sus datos en **General**. Las columnas nuevas son de texto salvo el sufijo `[casilla]`. Las casillas aceptan Sí/No, true/false, 1/0 o X/✓ para marcar. Se admiten comas, punto y coma y tabulaciones. Incluye `Sistema analizado`; para antecedentes incluye `Familia principal`. Una familia nueva puede aparecer en otra fila del mismo archivo.
 
-La vista previa no escribe datos. La confirmación valida otra vez el CSV y guarda registros y encabezados en una transacción D1. Si la tabla cambió desde la revisión, se rechaza la confirmación y se solicita otra vista previa. Los archivos inválidos se rechazan completos.
+La vista previa no escribe datos. La confirmación valida otra vez el CSV y guarda registros y encabezados en una sola escritura en el navegador. Si la tabla cambió desde la revisión, se rechaza la confirmación y se solicita otra vista previa. Los archivos inválidos se rechazan completos.
 
-Verificación local: `npm run test:load` y, con el servidor local activo, `node tests/import-api.mjs`. La integración usa registros temporales y restaura los encabezados previos; no debe ejecutarse contra producción.
 
 ### Exportación
 

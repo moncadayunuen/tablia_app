@@ -3,8 +3,9 @@ import "./globals.css";
 
 const title = "Tablia | Tablas comparativas de sistemas jurídicos";
 const description = "Crea tablas comparativas claras. Organiza familias jurídicas, relaciona antecedentes y amplía tus tablas, capítulo por capítulo.";
+const deploymentHost = process.env.VERCEL_PROJECT_PRODUCTION_URL;
 export const metadata: Metadata = {
-  metadataBase: new URL("https://tablia.yunuen-moncada0173.chatgpt.site"),
+  metadataBase: new URL(deploymentHost ? `https://${deploymentHost}` : "http://localhost:5173"),
   title,
   applicationName: "Tablia",
   description,
