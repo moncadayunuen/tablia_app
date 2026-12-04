@@ -65,17 +65,24 @@ footer{font-size:12px;font-weight:600;letter-spacing:2px}footer span{font-weight
 .view-links a { text-decoration: none; }
 .local-storage-note { padding: 8px 14px 0; font-size: 14px; }
 
-.print-check { display: none; }
+.matrix-mark { display: inline-flex; width: 16px; height: 16px; border: 1px solid currentColor; border-radius: 2px; color: #183b61; }
+.table-view .record-name:hover { text-decoration: none; }
 
-@page { size: A3 landscape; margin: 12mm; }
+@page {
+  size: A3 landscape;
+  margin: 12mm;
+  @top-left { content: ""; }
+  @top-center { content: ""; }
+  @top-right { content: ""; }
+  @bottom-left { content: ""; }
+  @bottom-center { content: ""; }
+  @bottom-right { content: ""; }
+}
 
 @media print {
   html, body { background: white; overflow: visible !important; }
   body { print-color-adjust: exact; -webkit-print-color-adjust: exact; }
-  .table-masthead, .view-links, .toolbar, .table-footer, .local-storage-note,
-  .actions-heading, .actions-cell, .actions-column, .name-cell > button,
-  .matrix-check input, [data-slot="dialog-overlay"], [data-slot="dialog-content"],
-  [data-slot="alert-dialog-overlay"], [data-slot="alert-dialog-content"],
+  .import-button, [data-slot="dialog-overlay"], [data-slot="dialog-content"],
   [data-sonner-toaster] { display: none !important; }
 
   .table-view { max-width: none; padding: 0; }
@@ -90,6 +97,4 @@ footer{font-size:12px;font-weight:600;letter-spacing:2px}footer span{font-weight
   .comparison-table td { vertical-align: middle; }
   .comparison-table thead .identifier,
   .comparison-table .record-identifier { position: static !important; box-shadow: none; }
-  .print-check { display: inline-flex; color: #183b61; }
-  .print-check-mark { border: 1px solid currentColor; border-radius: 2px; padding: 1px; }
 }

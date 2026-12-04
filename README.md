@@ -11,7 +11,7 @@ npm ci
 npm run dev
 ```
 
-Los registros, encabezados y preferencias se guardan en `localStorage`. Cada navegador empieza con las cinco familias de ejemplo. La ruta `/` muestra la tabla y `/editar` permite editar la copia del navegador sin iniciar sesión. Los cambios no se comparten entre visitantes ni entre el sitio publicado y localhost.
+Los registros, encabezados y preferencias se guardan en `localStorage`. Cada navegador empieza con las cinco familias de ejemplo. La página principal muestra la tabla y ofrece **Importar CSV** para actualizar la copia del navegador. Los cambios no se comparten entre visitantes ni entre el sitio publicado y localhost.
 
 ## Vercel
 
@@ -19,12 +19,10 @@ Importa el repositorio desde su raíz con el preset **Next.js**. Usa `npm run bu
 
 ## Funciones
 
-- Cinco familias iniciales con resúmenes de estudio.
-- Altas, edición y eliminación confirmada. No se puede eliminar un registro con dependientes ni crear un tercer nivel.
-- Búsqueda sin distinción de acentos, filtro por capítulo y orden personalizado, alfabético o por capítulo. El orden personalizado se edita en el formulario de cada registro.
-- Exportación CSV UTF-8 compatible con Excel; PDF desde el diálogo de impresión. Los filtros y grupos contraídos afectan la exportación.
-- Validación de datos en el navegador y mensajes de error que conservan el formulario.
-- Herramienta WebMCP opcional para abrir el formulario; nunca guarda sin confirmación en la interfaz.
+- Una sola página con las cinco familias iniciales y sus resúmenes.
+- Importación CSV con vista previa y validación en el navegador.
+- Encabezados agrupados, registros relacionados y casillas de lectura.
+- Impresión desde el navegador en A3 horizontal con el título centrado.
 
 ## Verificación
 
@@ -38,25 +36,15 @@ npm run build
 
 Logotipo e imagen social proporcionados por la usuaria. Paleta: azul noche `#0f1e34`, coral `#ff545e`, blanco y grises azulados. Interfaz en Poppins autoalojada (licencia OFL); tipografía oficial confirmada por la usuaria. El logotipo conserva su archivo original.
 
-## Matriz ampliable
-
-En **Encabezados** puedes subdividir columnas, crear grupos, mover columnas entre grupos y elegir texto o casilla. **Añadir grupos del ejemplo** incorpora formas de gobierno, antecedentes, carácter jurídico y fuentes; los textos anteriores se conservan en General. No hay un límite fijo de profundidad; se validan 300 columnas finales y 500 nodos por tabla.
-
-En un registro relacionado, **Grupo de filas** combina visualmente registros del mismo grupo y familia. Las etapas históricas se admiten como registros relacionados. Los filtros recalculan las celdas combinadas. Las casillas se guardan al pulsarlas; CSV incluye las rutas completas y Sí/No, y la impresión conserva los encabezados agrupados. Para matrices muy anchas es preferible CSV, pues el tamaño del papel limita la legibilidad del PDF.
-
 ### Importación semanal CSV
 
-En **Importar CSV**, selecciona un archivo UTF-8 (máximo 1,5 MB y 200 filas), revisa la vista previa y confirma. Exportar CSV proporciona una plantilla con IDs y rutas completas. Deja el ID vacío para registros nuevos; conserva el ID para actualizar. Sin ID, la coincidencia se realiza por nombre, clasificación y familia principal. Las celdas vacías conservan el contenido anterior. Las columnas omitidas permanecen intactas.
+En **Importar CSV**, selecciona un archivo UTF-8 (máximo 1,5 MB y 200 filas), revisa la vista previa y confirma. Deja el ID vacío para registros nuevos; conserva el ID para actualizar. Sin ID, la coincidencia se realiza por nombre, clasificación y familia principal. Las celdas vacías conservan el contenido anterior. Las columnas omitidas permanecen intactas.
 
 Los encabezados con `>` crean niveles, por ejemplo `Fuentes del derecho > Escritas > Códigos [casilla]`. Se reutilizan las columnas existentes; una columna convertida en grupo conserva sus datos en **General**. Las columnas nuevas son de texto salvo el sufijo `[casilla]`. Las casillas aceptan Sí/No, true/false, 1/0 o X/✓ para marcar. Se admiten comas, punto y coma y tabulaciones. Incluye `Sistema analizado`; para antecedentes incluye `Familia principal`. Una familia nueva puede aparecer en otra fila del mismo archivo.
 
 La vista previa no escribe datos. La confirmación valida otra vez el CSV y guarda registros y encabezados en una sola escritura en el navegador. Si la tabla cambió desde la revisión, se rechaza la confirmación y se solicita otra vista previa. Los archivos inválidos se rechazan completos.
 
 
-### Exportación
+### Impresión
 
-**Exportar** descarga un CSV UTF-8 compatible con Excel o abre el diálogo del navegador para guardar la tabla como PDF en A3 horizontal. Ambos respetan los registros visibles, filtros, orden y grupos desplegados. El CSV incluye IDs, relaciones y rutas de encabezado. El PDF conserva los colores, la tipografía, las casillas y los encabezados agrupados de la tabla, y repite los encabezados cuando continúa en otra página.
-
-### Personalizar
-
-El botón **Personalizar** permite editar el título, colores de encabezados y grupos, tipografía (Poppins, Arial o Georgia), tamaño, espaciado, alineación y bordes. Incluye vista previa y restablecimiento antes de guardar. Las preferencias se guardan con la revisión de los encabezados y se conservan al importar CSV. El PDF aplica estos ajustes. CSV contiene datos sin estilos. **Encabezados** mantiene las opciones de estructura y niveles.
+Usa **Imprimir** en el navegador y selecciona **Guardar como PDF**. La hoja incluye el título centrado y la tabla, con los colores, la tipografía y los encabezados agrupados de la vista.

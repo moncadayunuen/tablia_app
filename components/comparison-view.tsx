@@ -1,92 +1,163 @@
 "use client";
-import AppearanceEditor from '@/components/appearance-editor';
-import {defaultAppearance,ink} from '@/lib/appearance';
-import {useEffect,useState} from 'react';
-import {Plus,Search,Download,Pencil,Trash2,CornerDownRight,Check,ArrowRight,ChevronDown,ChevronRight,Settings2,Upload} from 'lucide-react';
-import {Table,TableHeader,TableHead,TableRow,TableBody,TableCell} from '@/components/ui/table';
-import {Dialog,DialogContent,DialogTitle,DialogDescription} from '@/components/ui/dialog';
-import {AlertDialog,AlertDialogContent,AlertDialogTitle,AlertDialogDescription,AlertDialogFooter,AlertDialogCancel} from '@/components/ui/alert-dialog';
-import {Select,SelectTrigger,SelectValue,SelectContent,SelectItem} from '@/components/ui/select';
-import {Toaster,toast} from 'sonner';
-import {blank,type Entry} from '@/lib/atlas';
-import {deleteRecord, readTable, saveRecord, tableStorageKey} from '@/lib/local-table';
+
+import { useEffect, useState, type CSSProperties } from 'react';
+import { Check, CornerDownRight, Upload } from 'lucide-react';
+import { Toaster } from 'sonner';
+import { Table, TableHeader, TableHead, TableRow, TableBody, TableCell } from '@/components/ui/table';
 import CSVImporter from '@/components/csv-importer';
-import ColumnEditor from '@/components/column-editor';
-import {groupRows,groupSpan,defaultColumns,leaves,headerRows,valueFor,csvRows,type Layout} from '@/lib/columns';
-function Picker({value,onChange,options,label}:{value:string,onChange:(v:string)=>void,options:[string,string][],label:string}){return <Select value={value} onValueChange={onChange}><SelectTrigger aria-label={label}><SelectValue placeholder={label}/></SelectTrigger><SelectContent>{options.map(([v,l])=><SelectItem key={v} value={v}>{l}</SelectItem>)}</SelectContent></Select>}
-const normalize=(s:string)=>s.normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase();
-export default function ComparisonView({editing = false}: {editing?: boolean}){
-const [importing,setImporting]=useState(false);
-const [layout,setLayout]=useState<Layout>({columns:defaultColumns,vertical:false,revision:0}),[editingColumns,setEditingColumns]=useState(false);
-const [entries,setEntries]=useState<Entry[]>([]),[loading,setLoading]=useState(true),[error,setError]=useState(''),[search,setSearch]=useState(''),[chapter,setChapter]=useState('all'),[sort,setSort]=useState('order'),[draft,setDraft]=useState<Entry|null>(null),[deleting,setDeleting]=useState<Entry|null>(null),[busy,setBusy]=useState(false),[formError,setFormError]=useState(''),[exporting,setExporting]=useState(false),[collapsed,setCollapsed]=useState<string[]>([]);
-function load(){try{const result=readTable();setEntries(result.entries);setLayout(result.layout);setError('');}catch(e){setError((e as Error).message);}finally{setLoading(false);}}
-const [styling,setStyling]=useState(false);const appearance={...defaultAppearance,...layout.appearance};
-const columns=leaves(layout.columns); const heads=headerRows(layout.columns);
+import { defaultAppearance, ink } from '@/lib/appearance';
+import { groupRows, groupSpan, headerRows, leaves, valueFor, type Leaf } from '@/lib/columns';
+import { readTable, tableStorageKey } from '@/lib/local-table';
+import type { Entry } from '@/lib/atlas';
 
-useEffect(()=>{
-  const refresh = () => load();
-  const onStorage = (event: StorageEvent) => {
-    if (event.key === tableStorageKey || event.key === null) refresh();
-  };
-  const frame = requestAnimationFrame(refresh);
-  window.addEventListener('storage', onStorage);
-  return () => {
-    cancelAnimationFrame(frame);
-    window.removeEventListener('storage', onStorage);
-  };
-},[]);
-useEffect(()=>{if(!editing)return;const context=(document as unknown as {modelContext?:{registerTool:(t:unknown,o:unknown)=>Promise<void>}}).modelContext;if(!context)return;const lifecycle=new AbortController();try{Promise.resolve(context.registerTool({name:'start_tablia_record',description:'Abre el formulario para agregar una familia o un registro relacionado. No guarda hasta confirmar en el formulario.',inputSchema:{type:'object',properties:{kind:{type:'string',enum:['family','related']}},required:['kind'],additionalProperties:false},annotations:{readOnlyHint:false},execute:(input:{kind:string})=>{if(!['family','related'].includes(input.kind))throw new Error('Tipo inválido');setFormError('');setDraft({...blank,id:crypto.randomUUID(),kind:input.kind as Entry['kind']});return {status:'formulario abierto'};}},{signal:lifecycle.signal})).catch(()=>{});}catch{}return ()=>lifecycle.abort();},[editing]);
-const families=entries.filter(e=>e.kind==='family');const chapters=Array.from(new Set(entries.map(e=>e.chapter).filter(Boolean))).sort((a,b)=>a.localeCompare(b,'es',{numeric:true}));
-const matches=(e:Entry)=>(chapter==='all'||(chapter==='none'?!e.chapter:e.chapter===chapter))&&normalize([...columns.map(c=>valueFor(e,c)),e.kind,e.rowGroup].join(' ')).includes(normalize(search));
-const compare=(a:Entry,b:Entry)=>sort==='name'?a.name.localeCompare(b.name,'es'):sort==='chapter'?a.chapter.localeCompare(b.chapter,'es',{numeric:true})||a.order-b.order:a.order-b.order||a.name.localeCompare(b.name,'es');
-const ungroupedRows=families.slice().sort(compare).flatMap(f=>{const children=entries.filter(e=>e.kind==='related'&&e.parent===f.id).sort(compare);const hit=matches(f);const visible=children.filter(matches);return hit||visible.length?[f,...(collapsed.includes(f.id)&&!search&&chapter==='all'?[]:visible)]:[];});
-const tableRows=groupRows(ungroupedRows);const hasGroups=tableRows.some(e=>e.rowGroup);
-const columnWidths = columns.map(column => column.field === 'name' ? 290 : column.field === 'chapter' ? 120 : column.input === 'checkbox' ? 72 : 180);
-const dataWidth = columnWidths.reduce((total, width) => total + width, hasGroups ? 180 : 0);
-const printWidths = columns.map((column, index) => column.field === 'countries' ? 300 : columnWidths[index]);
-const printWidth = printWidths.reduce((total, width) => total + width, hasGroups ? 180 : 0);
-const columnStyle = (width: number, printedWidth = width) => ({
-  width,
-  '--print-column-width': `${printedWidth / printWidth * 100}%`,
-}) as React.CSSProperties;
-
-function open(entry?:Entry){setFormError('');setDraft(entry?{...entry}:{...blank,id:crypto.randomUUID(),kind:'family',order:Math.max(0,...entries.map(e=>e.order))+1});}
-async function save(ev:React.FormEvent){ev.preventDefault();if(!draft)return;setBusy(true);setFormError('');try{await saveRecord(draft);load();setDraft(null);toast.success('Registro guardado');}catch(e){setFormError((e as Error).message);}finally{setBusy(false);}}
-async function remove(){if(!deleting)return;setBusy(true);try{await deleteRecord(deleting.id);load();setDeleting(null);toast.success('Registro eliminado');}catch(e){toast.error((e as Error).message);}finally{setBusy(false);}}
-async function pdf() {
-  await document.fonts.ready;
-  setExporting(false);
-  requestAnimationFrame(() => requestAnimationFrame(() => window.print()));
+function compareEntries(a: Entry, b: Entry) {
+  return a.order - b.order || a.name.localeCompare(b.name, 'es');
 }
-function csv(){const safe=(s:string)=>'"'+(/^[=+\-@\t\r]/.test(s)?"'"+s:s).replaceAll('"','""')+'"';const data='\ufeff'+csvRows(tableRows,layout.columns,families).map(r=>r.map(safe).join(',')).join('\r\n');const url=URL.createObjectURL(new Blob([data],{type:'text/csv;charset=utf-8'}));const a=document.createElement('a');a.href=url;a.download='tablia.csv';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);setExporting(false);toast.success('Tabla exportada a CSV');}
-const actions=(e:Entry)=><div className="row-actions"><button aria-label={`Editar ${e.name}`} title="Editar" onClick={()=>open(e)}><Pencil size={15}/></button><button aria-label={`Eliminar ${e.name}`} title="Eliminar" onClick={()=>setDeleting(e)}><Trash2 size={15}/></button></div>;
-async function toggleCell(entry:Entry,id:string,field:typeof columns[number]['field'],checked:boolean){setBusy(true);try{const next=field?{...entry,[field]:String(checked)}:{...entry,cells:{...entry.cells,[id]:String(checked)}};await saveRecord(next);load();toast.success('Casilla guardada');}catch(e){toast.error((e as Error).message);}finally{setBusy(false);}}
-const update=(key:string,value:unknown)=>setDraft(d=>d?{...d,[key]:value}:d);
-return <><Toaster richColors position="bottom-right"/>
-<header className="masthead table-masthead">
-  <a className="brand" href="/" aria-label="Tablia, inicio"><span className="brand-logo"><img src="/brand/logo-tablia.png" alt="Tablia" width="2172" height="724"/></span></a>
-</header>
-<main className="table-view">
-  <div className="view-heading">
-    <h1 id="comparison-title">{appearance.title}</h1>
-    <div className="view-links">
-      {editing ? <a className="outline" href="/">Ver como visitante</a> : <a className="outline" href="/editar"><Pencil size={16}/>Editar tabla</a>}
-    </div>
-  </div>
-<section className="panel" aria-labelledby="comparison-title" style={{"--table-font":appearance.font,"--table-size":`${appearance.size}px`,"--table-pad":`${appearance.padding}px`,"--table-head":appearance.header,"--table-accent":appearance.accent,"--head-ink":ink(appearance.header),"--accent-ink":ink(appearance.accent),"--table-align":appearance.align,"--table-border":appearance.borders?"1px solid #dfe4e9":"0"} as React.CSSProperties}><div className="toolbar"><div className="search"><Search size={18}/><input aria-label="Buscar registros" placeholder="Buscar sistema, origen, fuente, país…" value={search} onChange={e=>setSearch(e.target.value)}/></div><Picker label="Filtrar por capítulo" value={chapter} onChange={setChapter} options={ [['all','Todos los capítulos'],['none','Sin capítulo'],...chapters.map(c=>[c,`Capítulo ${c}`] as [string,string])]}/><Picker label="Ordenar registros" value={sort} onChange={setSort} options={ [['order','Orden personalizado'],['name','Nombre A–Z'],['chapter','Por capítulo']]}/><button className="outline" onClick={()=>setExporting(true)} disabled={!tableRows.length}><Download size={16}/>Exportar</button></div>
-{editing&&<p className="local-storage-note">Los cambios se guardan en este navegador.</p>}
-{editing&&<div className="toolbar editing-toolbar" role="group" aria-label="Herramientas de edición">
-  <button className="primary" onClick={()=>open()} disabled={loading||!!error}><Plus size={18}/>Agregar registro</button>
-  <button className="outline" disabled={loading||!!error} onClick={()=>setEditingColumns(true)}><Settings2 size={16}/>Encabezados</button>
-  <button className="outline" disabled={loading||!!error} onClick={()=>setStyling(true)}>Personalizar</button>
-  <button className="outline" disabled={loading||!!error} onClick={()=>setImporting(true)}><Upload size={16}/>Importar CSV</button>
-</div>}
-{loading?<div className="empty">Cargando Tablia…</div>:error?<div className="empty" role="alert"><h2>No pudimos abrir Tablia</h2><p>{error}</p><button className="outline" onClick={load}>Volver a intentar</button></div>:<><Table className={`comparison-table ${layout.vertical?'vertical-headers':''}`} style={{minWidth:dataWidth+(editing?100:0)}}><colgroup>{hasGroups&&<col style={columnStyle(180)}/>}{columns.map((column,index)=><col key={column.id} style={columnStyle(columnWidths[index],printWidths[index])}/>)}{editing&&<col className="actions-column" style={{width:100}}/>}</colgroup><TableHeader>{heads.map((row,i)=><TableRow key={i}>{i===0&&hasGroups&&<TableHead rowSpan={heads.length} scope="col">Grupo de filas</TableHead>}{row.map(({column,colSpan,rowSpan,level})=><TableHead key={column.id} id={`heading-${column.id}`} colSpan={colSpan} rowSpan={rowSpan} scope={column.children?'colgroup':'col'} className={`${column.children?'group-header':level>0?'sub-header':''} ${column.field==='name'?'identifier':''}`}><span>{column.label}</span></TableHead>)}{editing&&i===0&&<TableHead rowSpan={heads.length} scope="col" className="actions-heading">Acciones</TableHead>}</TableRow>)}</TableHeader><TableBody>{tableRows.map((e,index)=><TableRow key={e.id} className={e.kind==='related'?'related':'family'}><>{hasGroups&&groupSpan(tableRows,index)>0&&<TableCell className="row-group" rowSpan={groupSpan(tableRows,index)}>{e.rowGroup||'—'}</TableCell>}<TableCell className="record-identifier" headers={`heading-${columns[0].id}`}><div className="name-cell">{e.kind==='family'?<button aria-label={`${collapsed.includes(e.id)?'Expandir':'Contraer'} ${e.name}`} onClick={()=>setCollapsed(c=>c.includes(e.id)?c.filter(id=>id!==e.id):[...c,e.id])}>{collapsed.includes(e.id)?<ChevronRight size={16}/>:<ChevronDown size={16}/>}</button>:<CornerDownRight className="branch" size={16}/>}<div>{editing?<button className="record-name" onClick={()=>open(e)}>{e.name}</button>:<span className="record-name">{e.name}</span>}<small>{e.kind==='family'?'FAMILIA PRINCIPAL':'REGISTRO RELACIONADO'}</small></div></div></TableCell></>{columns.slice(1).map(c=><TableCell key={c.id} headers={c.headerIds.map(id=>`heading-${id}`).join(' ')}>{c.input==='checkbox'?<div className="matrix-check"><span className="print-check" aria-hidden="true">{valueFor(e,c)==='true'&&<Check size={16} className="print-check-mark"/>}</span><input type="checkbox" aria-label={`${e.name}: ${c.path.join(' / ')}`} checked={valueFor(e,c)==='true'} disabled={!editing||busy} onChange={ev=>void toggleCell(e,c.id,c.field,ev.target.checked)}/>{valueFor(e,c)&&!['true','false'].includes(valueFor(e,c))&&<small>{valueFor(e,c)}</small>}</div>:valueFor(e,c)?c.field==='type'||c.field==='chapter'?<span className="badge">{c.field==='chapter'?'Cap. ':''}{valueFor(e,c)}</span>:valueFor(e,c):<span className="missing">Por completar</span>}</TableCell>)}{editing&&<TableCell className="actions-cell">{actions(e)}</TableCell>}</TableRow>)}</TableBody></Table>{!tableRows.length&&<div className="empty"><Search/><h2>No hay registros que mostrar</h2><p>{editing?'Prueba otra búsqueda o agrega un registro.':'Prueba otra búsqueda o limpia los filtros.'}</p><button className="outline" onClick={()=>{setSearch('');setChapter('all');}}>Limpiar filtros</button></div>}<div className="table-footer"><span>{tableRows.length} registros visibles · Familias y registros agrupados</span><span>Desliza para comparar todas las columnas <ArrowRight size={14}/></span></div></>}
-</section></main>
-<Dialog open={!!draft} onOpenChange={v=>{if(!v&&!busy)setDraft(null);}}><DialogContent className="editor"><DialogTitle>{entries.some(e=>e.id===draft?.id)?'Editar':'Agregar'} registro</DialogTitle><DialogDescription>Agrupa los registros relacionados, incluidas etapas históricas, dentro de una familia.</DialogDescription>{draft&&<form onSubmit={save}><div className="form-grid"><label>Clasificación<Picker label="Clasificación" value={draft.kind} onChange={v=>setDraft(d=>d?{...d,kind:v as Entry['kind'],parent:null,rowGroup:'',type:v==='family'?'Familia jurídica':d.type}:d)} options={ [['family','Familia principal · Nivel 1'],['related','Registro relacionado · Nivel 2']]}/></label>{draft.kind!=='family'&&<label>Familia principal *<Picker label="Sistema relacionado" value={draft.parent||'none'} onChange={v=>update('parent',v==='none'?null:v)} options={ [['none','Seleccionar…'],...entries.filter(e=>e.id!==draft.id&&e.kind==='family').map(e=>[e.id,e.name] as [string,string])]}/></label>}{draft.kind==='related'&&<label className="wide">Grupo de filas<input list="row-groups" maxLength={300} placeholder="Ej. Evolución del Derecho Romano" value={draft.rowGroup} onChange={e=>update('rowGroup',e.target.value)}/><datalist id="row-groups">{Array.from(new Set(entries.filter(e=>e.parent===draft.parent).map(e=>e.rowGroup).filter(Boolean))).map(g=><option key={g} value={g}/>)}</datalist><small>Los registros del mismo grupo se muestran con una celda combinada.</small></label>}<label className="wide">{columns[0].label} *<input required maxLength={300} value={draft.name} onChange={e=>update('name',e.target.value)}/></label>{columns.filter(c=>c.field!=='name'&&c.field!=='chapter').map(c=><label key={c.id}>{c.path.length>1&&<span className="field-group">{c.path.slice(0,-1).join(' / ')}</span>}{c.label}{c.input==='checkbox'?<><input type="checkbox" checked={valueFor(draft,c)==='true'} onChange={e=>c.field?update(c.field,String(e.target.checked)):setDraft(d=>d?{...d,cells:{...d.cells,[c.id]:String(e.target.checked)}}:d)}/>{valueFor(draft,c)&&!['true','false'].includes(valueFor(draft,c))&&<small>Texto conservado: {valueFor(draft,c)}</small>}</>:<textarea rows={2} maxLength={c.field==='type'?300:4000} value={valueFor(draft,c)} onChange={e=>c.field?update(c.field,e.target.value):setDraft(d=>d?{...d,cells:{...d.cells,[c.id]:e.target.value}}:d)}/>}</label>)}<label>Orden dentro del nivel<input type="number" required step="any" min={-1000000000} max={1000000000} value={draft.order} onChange={e=>update('order',e.target.value===''?'':Number(e.target.value))}/></label><label>{columns.find(c=>c.field==='chapter')?.label || 'Capítulo'}<input placeholder="Ej. 1" maxLength={100} value={draft.chapter} onChange={e=>update('chapter',e.target.value)}/></label></div>{formError&&<p className="form-error" role="alert">{formError}</p>}<div className="form-footer"><button type="button" className="outline" disabled={busy} onClick={()=>setDraft(null)}>Cancelar</button><button className="primary" disabled={busy}>{busy?'Guardando…':'Guardar registro'}</button></div></form>}</DialogContent></Dialog>
-<AlertDialog open={!!deleting} onOpenChange={v=>{if(!v&&!busy)setDeleting(null);}}><AlertDialogContent><AlertDialogTitle>¿Eliminar este registro?</AlertDialogTitle><AlertDialogDescription>Se eliminará «{deleting?.name}» de forma permanente. Si tiene registros vinculados, deberás reasignarlos primero.</AlertDialogDescription><AlertDialogFooter><AlertDialogCancel disabled={busy}>Cancelar</AlertDialogCancel><button className="primary" disabled={busy} onClick={remove}>{busy?'Eliminando…':'Eliminar registro'}</button></AlertDialogFooter></AlertDialogContent></AlertDialog>
-{importing&&<CSVImporter onClose={()=>setImporting(false)} onImported={()=>{setImporting(false);load();}}/>}
-{styling&&<AppearanceEditor layout={layout} onClose={()=>setStyling(false)} onSave={next=>{setLayout(next);setStyling(false);toast.success("Apariencia guardada");}}/>}
-{editingColumns&&<ColumnEditor layout={layout} onClose={()=>setEditingColumns(false)} onSave={next=>{setLayout(next);setEditingColumns(false);toast.success('Encabezados guardados');}}/>}
-<Dialog open={exporting} onOpenChange={setExporting}><DialogContent><DialogTitle>Exportar tabla comparativa</DialogTitle><DialogDescription>Se exportarán los {tableRows.length} registros visibles, respetando los filtros, el orden y los grupos desplegados. El PDF respeta el diseño de la tabla y se guarda desde el diálogo de impresión.</DialogDescription><button className="outline" disabled={busy||!tableRows.length} onClick={csv}><Download size={18}/>Descargar CSV · compatible con Excel</button><button className="outline" disabled={busy||!tableRows.length} onClick={()=>void pdf()}><Download size={18}/>Guardar como PDF</button></DialogContent></Dialog></>;
+
+function CellValue({ entry, column }: { entry: Entry; column: Leaf }) {
+  const value = valueFor(entry, column);
+  if (column.input === 'checkbox') {
+    return (
+      <div className="matrix-check">
+        {value === 'true' && <span className="matrix-mark" role="img" aria-label="Sí"><Check size={14} /></span>}
+        {value === 'false' && <span className="matrix-mark" role="img" aria-label="No" />}
+        {value && value !== 'true' && value !== 'false' && <small>{value}</small>}
+      </div>
+    );
+  }
+  if (!value) return <span className="missing">Por completar</span>;
+  if (column.field === 'type' || column.field === 'chapter') {
+    return <span className="badge">{column.field === 'chapter' && 'Cap. '}{value}</span>;
+  }
+  return value;
+}
+
+export default function ComparisonView() {
+  const [importing, setImporting] = useState(false);
+  const [table, setTable] = useState<ReturnType<typeof readTable> | null>(null);
+  const [error, setError] = useState('');
+
+  function load() {
+    try {
+      setTable(readTable());
+      setError('');
+    } catch (cause) {
+      setError(cause instanceof Error ? cause.message : 'No se pudo abrir la tabla.');
+    }
+  }
+
+  useEffect(() => {
+    const frame = requestAnimationFrame(load);
+    const onStorage = (event: StorageEvent) => {
+      if (event.key === tableStorageKey || event.key === null) load();
+    };
+    window.addEventListener('storage', onStorage);
+    return () => {
+      cancelAnimationFrame(frame);
+      window.removeEventListener('storage', onStorage);
+    };
+  }, []);
+
+  const appearance = { ...defaultAppearance, ...table?.layout.appearance };
+  const columns = table ? leaves(table.layout.columns) : [];
+  const headings = table ? headerRows(table.layout.columns) : [];
+  const entries = table?.entries.slice().sort(compareEntries) ?? [];
+  const rows = groupRows(entries.filter(entry => entry.kind === 'family').flatMap(family => [
+    family,
+    ...entries.filter(entry => entry.kind === 'related' && entry.parent === family.id),
+  ]));
+  const hasGroups = rows.some(entry => entry.rowGroup);
+  const columnWidths = columns.map(column =>
+    column.field === 'name' ? 220 : column.field === 'countries' ? 205 : column.field === 'chapter' ? 95 : column.input === 'checkbox' ? 58 : 142,
+  );
+  const groupWidth = hasGroups ? 142 : 0;
+  const width = columnWidths.reduce((total, value) => total + value, groupWidth);
+  const printWidths = columns.map((column, index) => column.field === 'countries' ? 255 : columnWidths[index]);
+  const printWidth = printWidths.reduce((total, value) => total + value, groupWidth);
+  const columnStyle = (value: number, printedValue = value) => ({
+    width: `${value / width * 100}%`,
+    '--print-column-width': `${printedValue / printWidth * 100}%`,
+  }) as CSSProperties;
+  const tableStyle = {
+    '--table-font': appearance.font,
+    '--table-size': `${appearance.size}px`,
+    '--table-pad': `${appearance.padding}px`,
+    '--table-head': appearance.header,
+    '--table-accent': appearance.accent,
+    '--head-ink': ink(appearance.header),
+    '--accent-ink': ink(appearance.accent),
+    '--table-align': appearance.align,
+    '--table-border': appearance.borders ? '1px solid #dfe4e9' : '0',
+  } as CSSProperties;
+
+  return (
+    <main className="table-view">
+      <Toaster richColors position="bottom-right" />
+      <div className="view-heading">
+        <h1 id="comparison-title">{appearance.title}</h1>
+        <button className="outline import-button" type="button" disabled={!table || !!error} onClick={() => setImporting(true)}>
+          <Upload size={16} />Importar CSV
+        </button>
+      </div>
+      <section className="panel" aria-labelledby="comparison-title" style={tableStyle}>
+        {error ? <p className="empty" role="alert">{error}</p> : !table ? (
+          <p className="empty" role="status">Cargando tabla…</p>
+        ) : (
+          <>
+            <Table className={`comparison-table ${table.layout.vertical ? 'vertical-headers' : ''}`} style={{ minWidth: width }}>
+              <colgroup>
+                {hasGroups && <col style={columnStyle(groupWidth)} />}
+                {columns.map((column, index) => <col key={column.id} style={columnStyle(columnWidths[index], printWidths[index])} />)}
+              </colgroup>
+              <TableHeader>
+                {headings.map((row, index) => (
+                  <TableRow key={index}>
+                    {index === 0 && hasGroups && <TableHead rowSpan={headings.length} scope="col">Grupo de filas</TableHead>}
+                    {row.map(({ column, colSpan, rowSpan, level }) => (
+                      <TableHead
+                        key={column.id}
+                        id={`heading-${column.id}`}
+                        colSpan={colSpan}
+                        rowSpan={rowSpan}
+                        scope={column.children ? 'colgroup' : 'col'}
+                        className={`${column.children ? 'group-header' : level > 0 ? 'sub-header' : ''} ${column.field === 'name' ? 'identifier' : ''}`}
+                      >
+                        <span>{column.label}</span>
+                      </TableHead>
+                    ))}
+                  </TableRow>
+                ))}
+              </TableHeader>
+              <TableBody>
+                {rows.map((entry, index) => {
+                  const span = hasGroups ? groupSpan(rows, index) : 0;
+                  return (
+                    <TableRow key={entry.id} className={entry.kind === 'related' ? 'related' : 'family'}>
+                      {span > 0 && <TableCell className="row-group" rowSpan={span}>{entry.rowGroup || '—'}</TableCell>}
+                      <TableCell className="record-identifier" headers={`heading-${columns[0].id}`}>
+                        <div className="name-cell">
+                          {entry.kind === 'related' && <CornerDownRight className="branch" size={16} aria-hidden="true" />}
+                          <span className="record-name">{entry.name}</span>
+                        </div>
+                      </TableCell>
+                      {columns.slice(1).map(column => (
+                        <TableCell key={column.id} headers={column.headerIds.map(id => `heading-${id}`).join(' ')}>
+                          <CellValue entry={entry} column={column} />
+                        </TableCell>
+                      ))}
+                    </TableRow>
+                  );
+                })}
+              </TableBody>
+            </Table>
+            {!rows.length && <p className="empty">Todavía no hay registros.</p>}
+          </>
+        )}
+      </section>
+      {importing && <CSVImporter onClose={() => setImporting(false)} onImported={() => {
+        setImporting(false);
+        load();
+      }} />}
+    </main>
+  );
 }

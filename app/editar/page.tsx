@@ -1,5 +1,5 @@
-import ComparisonView from "@/components/comparison-view";
+import { redirect } from "next/navigation";
 
 export default function EditorPage() {
-  return <ComparisonView editing />;
+  redirect("/");
 }
