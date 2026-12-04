@@ -69,7 +69,13 @@ footer{font-size:12px;font-weight:600;letter-spacing:2px}footer span{font-weight
   white-space: nowrap;
   overflow-wrap: normal;
 }
-.comparison-table .record-name{font-size:inherit;text-align:inherit}.comparison-table .badge{font-size:inherit}
+.comparison-table .record-name{font-size:inherit;text-align:inherit}
+.comparison-table .badge {
+  max-width: 100%;
+  font-size: inherit;
+  white-space: normal;
+  overflow-wrap: break-word;
+}
 .comparison-table .cell-text,
 .comparison-table .record-name {
   display: block;

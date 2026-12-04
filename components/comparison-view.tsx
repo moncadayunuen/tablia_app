@@ -127,9 +127,12 @@ export default function ComparisonView() {
     ...entries.filter(entry => entry.kind === 'related' && entry.parent === family.id),
   ]));
   const hasGroups = rows.some(entry => entry.rowGroup);
-  const columnWidths = columns.map(column =>
-    column.field === 'name' ? 220 : column.field === 'countries' ? 240 : column.input === 'checkbox' ? 58 : 200,
-  );
+  const columnWidths = columns.map(column => {
+    if (column.field === 'type' || column.label.trim().toLowerCase() === 'tipo') return 280;
+    if (column.field === 'name') return 220;
+    if (column.field === 'countries') return 240;
+    return column.input === 'checkbox' ? 58 : 200;
+  });
   const groupWidth = hasGroups ? 142 : 0;
   const width = columnWidths.reduce((total, value) => total + value, groupWidth);
   const printWidths = columns.map((column, index) => column.field === 'countries' ? 255 : columnWidths[index]);
