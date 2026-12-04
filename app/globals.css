@@ -70,6 +70,17 @@ footer{font-size:12px;font-weight:600;letter-spacing:2px}footer span{font-weight
   overflow-wrap: normal;
 }
 .comparison-table .record-name{font-size:inherit;text-align:inherit}.comparison-table .badge{font-size:inherit}
+.comparison-table .cell-text,
+.comparison-table .record-name {
+  display: block;
+  min-width: 0;
+  white-space: pre-wrap;
+  overflow-wrap: break-word;
+  word-break: normal;
+  text-overflow: clip;
+  height: auto;
+}
+.comparison-table .branch { flex: none; }
 
 .table-masthead { min-height: 0; padding-block: 10px; }
 .table-view { width: 100%; max-width: none; min-height: 100dvh; padding: 16px; }
@@ -114,7 +125,7 @@ html:fullscreen { background: #f7f9fc; }
   .view-heading h1 { font-size: 28px; }
   .table-view .panel { overflow: visible; border: 0; border-radius: 0; }
   .table-view [data-slot="table-container"] { overflow: visible; }
-  .comparison-table { min-width: 0 !important; width: 100%; }
+  .comparison-table { min-width: 0 !important; width: 100%; zoom: var(--print-scale, 1); }
   .comparison-table col { width: var(--print-column-width) !important; }
   .comparison-table thead { display: table-header-group; }
   .comparison-table tr { break-inside: avoid; }

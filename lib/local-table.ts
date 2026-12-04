@@ -1,7 +1,7 @@
 import { z } from 'zod';
 import { recordSchema, type Entry } from './atlas';
-import { defaultColumns, layoutSchema, type Layout } from './columns';
-import { planImport } from './csv-import';
+import { defaultColumns, layoutSchema, leaves, valueFor, type Layout } from './columns';
+import { norm, planImport } from './csv-import';
 import initialRecords from './initial-records.json';
 
 export const tableStorageKey = 'tablia.table.v1';
@@ -11,13 +11,53 @@ const stateSchema = z.object({
   revision: z.number().int().nonnegative(),
 });
 
+const studyFamilies = [
+  { names: ['familia neorromanista'], marks: ['caracteristica juridica>derecho romano', 'caracteristica juridica>tradicion germanica'] },
+  { names: ['common law o familia anglosajona', 'common law / anglosajona'], marks: ['caracteristica juridica>derecho jurisprudencial'] },
+  { names: ['sistemas religiosos'], marks: ['caracteristica juridica>relaciones humanas'] },
+  { names: ['familia mixta o hibrida', 'familia mixta / hibrida'], marks: ['sistema juridico>amalgama de tradiciones'] },
+  { names: ['familia socialista historica', 'familia socialista'], marks: ['sistema juridico>tradicion socialista'] },
+];
+
+const studyFields = {
+  'tipo': 'type',
+  'origen': 'origin',
+  'antecedentes e influencias': 'influences',
+  'caracter juridico predominante': 'character',
+  'fuentes del derecho': 'sources',
+  'paises o ejemplos': 'countries',
+  'paises / ejemplos': 'countries',
+  'sistema juridico o legado': 'legacy',
+} as const;
+
 export function readTable() {
   const saved = localStorage.getItem(tableStorageKey);
-  return stateSchema.parse(saved === null ? {
+  const state = stateSchema.parse(saved === null ? {
     entries: initialRecords,
     layout: {columns: defaultColumns, vertical: false, revision: 0},
     revision: 0,
   } : JSON.parse(saved));
+  const columns = leaves(state.layout.columns);
+  for (const entry of state.entries) {
+    if (entry.kind !== 'family') continue;
+    const index = studyFamilies.findIndex(family => family.names.includes(norm(entry.name)));
+    if (index === -1) continue;
+    const summary = initialRecords[index];
+    for (const column of columns) {
+      const current = valueFor(entry, column).trim();
+      if (current && norm(current) !== 'por completar') continue;
+      const label = norm(column.label);
+      const field = column.field ?? (Object.hasOwn(studyFields, label) ? studyFields[label as keyof typeof studyFields] : undefined);
+      if (column.input === 'checkbox') {
+        const path = column.path.map(norm).join('>');
+        if (!column.field && studyFamilies[index].marks.includes(path)) entry.cells[column.id] = 'true';
+      } else if (field && field !== 'name' && field !== 'chapter') {
+        if (column.field) entry[column.field] = summary[field];
+        else entry.cells[column.id] = summary[field];
+      }
+    }
+  }
+  return state;
 }
 
 type TableState = ReturnType<typeof readTable>;

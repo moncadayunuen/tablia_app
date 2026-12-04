@@ -41,3 +41,27 @@ test('CSV preview leaves storage intact and an old preview cannot overwrite edit
   assert.equal(readTable().entries.length, 6);
   assert.equal(readTable().layout.revision, 1);
 });
+
+test('fills known study cells and preserves values already captured', async () => {
+  const [family] = readTable().entries;
+  await saveRecord({...family, origin: 'Por completar', cells: {germanic: 'false', examples: 'México'}});
+  const {layout} = readTable();
+  await saveLayout({...layout, columns: [
+    layout.columns[0],
+    {id: 'traits', label: 'Característica jurídica', children: [
+      {id: 'roman', label: 'Derecho romano', input: 'checkbox'},
+      {id: 'germanic', label: 'Tradición germánica', input: 'checkbox'},
+    ]},
+    {id: 'examples', label: 'Países / ejemplos'},
+    {id: 'other', label: 'Notas del curso'},
+    ...layout.columns.slice(1),
+  ]});
+  const records = readTable().entries;
+  const updated = records.find(entry => entry.id === family.id)!;
+  assert.equal(updated.origin, family.origin);
+  assert.equal(updated.cells.roman, 'true');
+  assert.equal(updated.cells.germanic, 'false');
+  assert.equal(updated.cells.examples, 'México');
+  assert.equal(updated.cells.other, undefined);
+  assert.equal(records.find(entry => entry.id === 'family-4')?.cells.examples, records.find(entry => entry.id === 'family-4')?.countries);
+});

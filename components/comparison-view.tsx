@@ -67,7 +67,7 @@ function CellValue({ entry, column }: { entry: Entry; column: Leaf }) {
   if (column.field === 'type') {
     return <span className="badge">{value}</span>;
   }
-  return value;
+  return <span className="cell-text">{value}</span>;
 }
 
 export default function ComparisonView() {
@@ -128,7 +128,7 @@ export default function ComparisonView() {
   ]));
   const hasGroups = rows.some(entry => entry.rowGroup);
   const columnWidths = columns.map(column =>
-    column.field === 'name' ? 220 : column.field === 'countries' ? 205 : column.input === 'checkbox' ? 58 : 142,
+    column.field === 'name' ? 220 : column.field === 'countries' ? 240 : column.input === 'checkbox' ? 58 : 200,
   );
   const groupWidth = hasGroups ? 142 : 0;
   const width = columnWidths.reduce((total, value) => total + value, groupWidth);
@@ -148,6 +148,7 @@ export default function ComparisonView() {
     '--accent-ink': ink(appearance.accent),
     '--table-align': appearance.align,
     '--table-border': appearance.borders ? '1px solid #dfe4e9' : '0',
+    '--print-scale': Math.min(1, 1495 / Math.max(width, printWidth, 1)),
   } as CSSProperties;
 
   return (
