@@ -22,7 +22,7 @@ Importa el repositorio desde su raíz con el preset **Next.js**. Usa `npm run bu
 - Cinco familias iniciales con resúmenes de estudio.
 - Altas, edición y eliminación confirmada. No se puede eliminar un registro con dependientes ni crear un tercer nivel.
 - Búsqueda sin distinción de acentos, filtro por capítulo y orden personalizado, alfabético o por capítulo. El orden personalizado se edita en el formulario de cada registro.
-- Exportación CSV UTF-8 compatible con Excel; PDF descargable. Los filtros y grupos contraídos afectan la exportación.
+- Exportación CSV UTF-8 compatible con Excel; PDF desde el diálogo de impresión. Los filtros y grupos contraídos afectan la exportación.
 - Validación de datos en el navegador y mensajes de error que conservan el formulario.
 - Herramienta WebMCP opcional para abrir el formulario; nunca guarda sin confirmación en la interfaz.
 
@@ -55,8 +55,8 @@ La vista previa no escribe datos. La confirmación valida otra vez el CSV y guar
 
 ### Exportación
 
-**Exportar** descarga CSV UTF-8 compatible con Excel y PDF directamente. Ambos respetan los registros visibles, filtros, orden y grupos desplegados. El CSV incluye IDs, relaciones y rutas de encabezado. El PDF incorpora Poppins, páginas A4 horizontales, bloques de cinco columnas más el sistema analizado, encabezados agrupados repetidos y numeración. Para árboles de más de seis niveles muestra rutas completas en los títulos para limitar la altura del encabezado. Las relaciones y grupos de filas se repiten junto al nombre del registro para mantener el contexto al cambiar de página.
+**Exportar** descarga un CSV UTF-8 compatible con Excel o abre el diálogo del navegador para guardar la tabla como PDF en A3 horizontal. Ambos respetan los registros visibles, filtros, orden y grupos desplegados. El CSV incluye IDs, relaciones y rutas de encabezado. El PDF conserva los colores, la tipografía, las casillas y los encabezados agrupados de la tabla, y repite los encabezados cuando continúa en otra página.
 
 ### Personalizar
 
-El botón **Personalizar** permite editar el título, colores de encabezados y grupos, tipografía (Poppins, Arial o Georgia), tamaño, espaciado, alineación y bordes. Incluye vista previa y restablecimiento antes de guardar. Las preferencias se guardan con la revisión de los encabezados y se conservan al importar CSV. El PDF aplica estos ajustes; Arial y Georgia se representan con las fuentes PDF equivalentes Helvetica y Times. CSV contiene datos sin estilos. **Encabezados** mantiene las opciones de estructura y niveles.
+El botón **Personalizar** permite editar el título, colores de encabezados y grupos, tipografía (Poppins, Arial o Georgia), tamaño, espaciado, alineación y bordes. Incluye vista previa y restablecimiento antes de guardar. Las preferencias se guardan con la revisión de los encabezados y se conservan al importar CSV. El PDF aplica estos ajustes. CSV contiene datos sin estilos. **Encabezados** mantiene las opciones de estructura y niveles.
