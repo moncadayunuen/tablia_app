@@ -6,9 +6,45 @@ import { Toaster, toast } from 'sonner';
 import { Table, TableHeader, TableHead, TableRow, TableBody, TableCell } from '@/components/ui/table';
 import CSVImporter from '@/components/csv-importer';
 import { defaultAppearance, ink } from '@/lib/appearance';
-import { groupRows, groupSpan, headerRows, leaves, valueFor, type Leaf } from '@/lib/columns';
+import { groupRows, groupSpan, headerRows, leaves, valueFor, type Column, type Leaf } from '@/lib/columns';
 import { readTable, tableStorageKey } from '@/lib/local-table';
 import type { Entry } from '@/lib/atlas';
+
+const hiddenHeadings = new Set([
+  'orden de importancia',
+  'integracion de lagunas',
+  'costumbre condicionada',
+  'costumbre condiconada',
+  'propiedad y economia',
+  'periodo',
+  'referencia del capitulo',
+  'ano',
+  'fecha',
+  'enfoque',
+  'recepcion',
+  'profesion juridica',
+]);
+
+function visibleColumns(columns: Column[]): Column[] {
+  let reachedEnd = false;
+  function visit(nodes: Column[]): Column[] {
+    const visible: Column[] = [];
+    for (const column of nodes) {
+      if (reachedEnd) break;
+      const label = column.label.normalize('NFD').replace(/\p{M}/gu, '').trim().toLowerCase().replace(/\s+/g, ' ');
+      if (column.field !== 'name' && /\bjusticia indigena\b/.test(label)) {
+        reachedEnd = true;
+        break;
+      }
+      const children = column.children ? visit(column.children) : undefined;
+      if (column.field !== 'name' && (hiddenHeadings.has(label) || /\borganizacion politica\b/.test(label))) continue;
+      if (!children) visible.push(column);
+      else if (children.length) visible.push({ ...column, children });
+    }
+    return visible;
+  }
+  return visit(columns);
+}
 
 function compareEntries(a: Entry, b: Entry) {
   return a.order - b.order || a.name.localeCompare(b.name, 'es');
@@ -80,8 +116,9 @@ export default function ComparisonView() {
   }
 
   const appearance = { ...defaultAppearance, ...table?.layout.appearance };
-  const columns = table ? leaves(table.layout.columns) : [];
-  const headings = table ? headerRows(table.layout.columns) : [];
+  const columnTree = visibleColumns(table?.layout.columns ?? []);
+  const columns = leaves(columnTree);
+  const headings = headerRows(columnTree);
   const entries = table?.entries.slice().sort(compareEntries) ?? [];
   const rows = groupRows(entries.filter(entry => entry.kind === 'family').flatMap(family => [
     family,
