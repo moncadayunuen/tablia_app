@@ -1,8 +1,8 @@
 "use client";
 
 import { useEffect, useState, type CSSProperties } from 'react';
-import { Check, CornerDownRight, Upload } from 'lucide-react';
-import { Toaster } from 'sonner';
+import { Check, CornerDownRight, Maximize, Minimize, Upload } from 'lucide-react';
+import { Toaster, toast } from 'sonner';
 import { Table, TableHeader, TableHead, TableRow, TableBody, TableCell } from '@/components/ui/table';
 import CSVImporter from '@/components/csv-importer';
 import { defaultAppearance, ink } from '@/lib/appearance';
@@ -36,6 +36,8 @@ export default function ComparisonView() {
   const [importing, setImporting] = useState(false);
   const [table, setTable] = useState<ReturnType<typeof readTable> | null>(null);
   const [error, setError] = useState('');
+  const [fullscreen, setFullscreen] = useState(false);
+  const [fullscreenAvailable, setFullscreenAvailable] = useState(false);
 
   function load() {
     try {
@@ -47,16 +49,35 @@ export default function ComparisonView() {
   }
 
   useEffect(() => {
-    const frame = requestAnimationFrame(load);
+    const syncFullscreen = () => setFullscreen(Boolean(document.fullscreenElement));
+    const frame = requestAnimationFrame(() => {
+      load();
+      setFullscreenAvailable(Boolean(document.fullscreenEnabled));
+      syncFullscreen();
+    });
     const onStorage = (event: StorageEvent) => {
       if (event.key === tableStorageKey || event.key === null) load();
     };
     window.addEventListener('storage', onStorage);
+    document.addEventListener('fullscreenchange', syncFullscreen);
     return () => {
       cancelAnimationFrame(frame);
       window.removeEventListener('storage', onStorage);
+      document.removeEventListener('fullscreenchange', syncFullscreen);
     };
   }, []);
+
+  async function toggleFullscreen() {
+    try {
+      if (document.fullscreenElement) {
+        await document.exitFullscreen();
+      } else {
+        await document.documentElement.requestFullscreen();
+      }
+    } catch {
+      toast.error('El navegador no pudo cambiar el modo de pantalla completa.');
+    }
+  }
 
   const appearance = { ...defaultAppearance, ...table?.layout.appearance };
   const columns = table ? leaves(table.layout.columns) : [];
@@ -95,9 +116,15 @@ export default function ComparisonView() {
       <Toaster richColors position="bottom-right" />
       <div className="view-heading">
         <h1 id="comparison-title">{appearance.title}</h1>
-        <button className="outline import-button" type="button" disabled={!table || !!error} onClick={() => setImporting(true)}>
-          <Upload size={16} />Importar CSV
-        </button>
+        <div className="table-controls">
+          <button className="outline" type="button" disabled={!fullscreenAvailable} onClick={() => void toggleFullscreen()}>
+            {fullscreen ? <Minimize size={16} /> : <Maximize size={16} />}
+            {fullscreen ? 'Salir de pantalla completa' : 'Pantalla completa'}
+          </button>
+          <button className="outline" type="button" disabled={!table || !!error} onClick={() => setImporting(true)}>
+            <Upload size={16} />Importar CSV
+          </button>
+        </div>
       </div>
       <section className="panel" aria-labelledby="comparison-title" style={tableStyle}>
         {error ? <p className="empty" role="alert">{error}</p> : !table ? (
