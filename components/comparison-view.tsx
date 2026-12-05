@@ -135,7 +135,7 @@ export default function ComparisonView() {
     if (column.field === 'countries') return 240;
     return column.input === 'checkbox' ? 58 : 200;
   });
-  const groupWidth = hasGroups ? 142 : 0;
+  const groupWidth = hasGroups ? 280 : 0;
   const width = columnWidths.reduce((total, value) => total + value, groupWidth);
   const printWidths = columns.map((column, index) => column.field === 'countries' ? 255 : columnWidths[index]);
   const printWidth = printWidths.reduce((total, value) => total + value, groupWidth);
@@ -222,7 +222,11 @@ export default function ComparisonView() {
                   const span = hasGroups ? groupSpan(rows, index) : 0;
                   return (
                     <TableRow key={entry.id} className={entry.kind === 'related' ? 'related' : 'family'}>
-                      {span > 0 && <TableCell className="row-group" rowSpan={span}>{entry.rowGroup || '—'}</TableCell>}
+                      {span > 0 && (
+                        <TableCell className="row-group" rowSpan={span}>
+                          <span className="cell-text">{entry.rowGroup || '-'}</span>
+                        </TableCell>
+                      )}
                       <TableCell className="record-identifier" headers={`heading-${columns[0].id}`}>
                         <div className="name-cell">
                           {entry.kind === 'related' && <CornerDownRight className="branch" size={16} aria-hidden="true" />}
