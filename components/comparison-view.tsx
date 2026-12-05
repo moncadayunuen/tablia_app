@@ -1,13 +1,11 @@
 "use client";
 
 import { useEffect, useState, type CSSProperties } from 'react';
-import { Check, CornerDownRight, Download, Maximize, Minimize, Upload } from 'lucide-react';
+import { Check, CornerDownRight, Download, Maximize, Minimize } from 'lucide-react';
 import { Toaster, toast } from 'sonner';
 import { Table, TableHeader, TableHead, TableRow, TableBody, TableCell } from '@/components/ui/table';
-import CSVImporter from '@/components/csv-importer';
 import { defaultAppearance, ink } from '@/lib/appearance';
-import { csvRows, groupRows, groupSpan, headerRows, leaves, valueFor, type Column, type Leaf } from '@/lib/columns';
-import { readTable, tableStorageKey } from '@/lib/local-table';
+import { csvRows, groupRows, groupSpan, headerRows, leaves, valueFor, type Column, type Layout, type Leaf } from '@/lib/columns';
 import type { Entry } from '@/lib/atlas';
 
 const hiddenHeadings = new Set([
@@ -72,37 +70,22 @@ function CellValue({ entry, column }: { entry: Entry; column: Leaf }) {
   return <span className="cell-text">{value}</span>;
 }
 
-export default function ComparisonView({ showCSV = false }: { showCSV?: boolean }) {
-  const [importing, setImporting] = useState(false);
-  const [table, setTable] = useState<ReturnType<typeof readTable> | null>(null);
-  const [error, setError] = useState('');
+export default function ComparisonView({ table, showCSV = false }: {
+  table: { entries: Entry[]; layout: Layout };
+  showCSV?: boolean;
+}) {
   const [fullscreen, setFullscreen] = useState(false);
   const [fullscreenAvailable, setFullscreenAvailable] = useState(false);
-
-  function load() {
-    try {
-      setTable(readTable());
-      setError('');
-    } catch (cause) {
-      setError(cause instanceof Error ? cause.message : 'No se pudo abrir la tabla.');
-    }
-  }
 
   useEffect(() => {
     const syncFullscreen = () => setFullscreen(Boolean(document.fullscreenElement));
     const frame = requestAnimationFrame(() => {
-      load();
       setFullscreenAvailable(Boolean(document.fullscreenEnabled));
       syncFullscreen();
     });
-    const onStorage = (event: StorageEvent) => {
-      if (event.key === tableStorageKey || event.key === null) load();
-    };
-    window.addEventListener('storage', onStorage);
     document.addEventListener('fullscreenchange', syncFullscreen);
     return () => {
       cancelAnimationFrame(frame);
-      window.removeEventListener('storage', onStorage);
       document.removeEventListener('fullscreenchange', syncFullscreen);
     };
   }, []);
@@ -119,11 +102,11 @@ export default function ComparisonView({ showCSV = false }: { showCSV?: boolean 
     }
   }
 
-  const appearance = { ...defaultAppearance, ...table?.layout.appearance };
-  const columnTree = visibleColumns(table?.layout.columns ?? []);
+  const appearance = { ...defaultAppearance, ...table.layout.appearance };
+  const columnTree = visibleColumns(table.layout.columns);
   const columns = leaves(columnTree);
   const headings = headerRows(columnTree);
-  const entries = table?.entries.slice().sort(compareEntries) ?? [];
+  const entries = table.entries.slice().sort(compareEntries);
   const rows = groupRows(entries.filter(entry => entry.kind === 'family').flatMap(family => [
     family,
     ...entries.filter(entry => entry.kind === 'related' && entry.parent === family.id),
@@ -180,79 +163,66 @@ export default function ComparisonView({ showCSV = false }: { showCSV?: boolean 
             {fullscreen ? <Minimize size={16} /> : <Maximize size={16} />}
             {fullscreen ? 'Salir de pantalla completa' : 'Pantalla completa'}
           </button>
-          {showCSV && <>
-            <button className="outline" type="button" disabled={!table || !!error} onClick={() => setImporting(true)}>
-              <Upload size={16} />Importar CSV
-            </button>
-            <button className="outline" type="button" disabled={!rows.length || !!error} onClick={downloadCSV}>
+          {showCSV && (
+            <button className="outline" type="button" disabled={!rows.length} onClick={downloadCSV}>
               <Download size={16} />Descargar CSV
             </button>
-          </>}
+          )}
         </div>
       </div>
       <section className="panel" aria-labelledby="comparison-title" style={tableStyle}>
-        {error ? <p className="empty" role="alert">{error}</p> : !table ? (
-          <p className="empty" role="status">Cargando tabla…</p>
-        ) : (
-          <>
-            <Table className={`comparison-table ${table.layout.vertical ? 'vertical-headers' : ''}`} style={{ minWidth: width }}>
-              <colgroup>
-                {hasGroups && <col style={columnStyle(groupWidth)} />}
-                {columns.map((column, index) => <col key={column.id} style={columnStyle(columnWidths[index], printWidths[index])} />)}
-              </colgroup>
-              <TableHeader>
-                {headings.map((row, index) => (
-                  <TableRow key={index}>
-                    {index === 0 && hasGroups && <TableHead rowSpan={headings.length} scope="col">Grupo de filas</TableHead>}
-                    {row.map(({ column, colSpan, rowSpan, level }) => (
-                      <TableHead
-                        key={column.id}
-                        id={`heading-${column.id}`}
-                        colSpan={colSpan}
-                        rowSpan={rowSpan}
-                        scope={column.children ? 'colgroup' : 'col'}
-                        className={`${column.children ? 'group-header' : level > 0 ? 'sub-header' : ''} ${column.field === 'name' ? 'identifier' : ''}`}
-                      >
-                        <span>{column.label}</span>
-                      </TableHead>
-                    ))}
-                  </TableRow>
+        <Table className={`comparison-table ${table.layout.vertical ? 'vertical-headers' : ''}`} style={{ minWidth: width }}>
+          <colgroup>
+            {hasGroups && <col style={columnStyle(groupWidth)} />}
+            {columns.map((column, index) => <col key={column.id} style={columnStyle(columnWidths[index], printWidths[index])} />)}
+          </colgroup>
+          <TableHeader>
+            {headings.map((row, index) => (
+              <TableRow key={index}>
+                {index === 0 && hasGroups && <TableHead rowSpan={headings.length} scope="col">Grupo de filas</TableHead>}
+                {row.map(({ column, colSpan, rowSpan, level }) => (
+                  <TableHead
+                    key={column.id}
+                    id={`heading-${column.id}`}
+                    colSpan={colSpan}
+                    rowSpan={rowSpan}
+                    scope={column.children ? 'colgroup' : 'col'}
+                    className={`${column.children ? 'group-header' : level > 0 ? 'sub-header' : ''} ${column.field === 'name' ? 'identifier' : ''}`}
+                  >
+                    <span>{column.label}</span>
+                  </TableHead>
                 ))}
-              </TableHeader>
-              <TableBody>
-                {rows.map((entry, index) => {
-                  const span = hasGroups ? groupSpan(rows, index) : 0;
-                  return (
-                    <TableRow key={entry.id} className={entry.kind === 'related' ? 'related' : 'family'}>
-                      {span > 0 && (
-                        <TableCell className="row-group" rowSpan={span}>
-                          <span className="cell-text">{entry.rowGroup || '-'}</span>
-                        </TableCell>
-                      )}
-                      <TableCell className="record-identifier" headers={`heading-${columns[0].id}`}>
-                        <div className="name-cell">
-                          {entry.kind === 'related' && <CornerDownRight className="branch" size={16} aria-hidden="true" />}
-                          <span className="record-name">{entry.name}</span>
-                        </div>
-                      </TableCell>
-                      {columns.slice(1).map(column => (
-                        <TableCell key={column.id} headers={column.headerIds.map(id => `heading-${id}`).join(' ')}>
-                          <CellValue entry={entry} column={column} />
-                        </TableCell>
-                      ))}
-                    </TableRow>
-                  );
-                })}
-              </TableBody>
-            </Table>
-            {!rows.length && <p className="empty">Todavía no hay registros.</p>}
-          </>
-        )}
+              </TableRow>
+            ))}
+          </TableHeader>
+          <TableBody>
+            {rows.map((entry, index) => {
+              const span = hasGroups ? groupSpan(rows, index) : 0;
+              return (
+                <TableRow key={entry.id} className={entry.kind === 'related' ? 'related' : 'family'}>
+                  {span > 0 && (
+                    <TableCell className="row-group" rowSpan={span}>
+                      <span className="cell-text">{entry.rowGroup || '-'}</span>
+                    </TableCell>
+                  )}
+                  <TableCell className="record-identifier" headers={`heading-${columns[0].id}`}>
+                    <div className="name-cell">
+                      {entry.kind === 'related' && <CornerDownRight className="branch" size={16} aria-hidden="true" />}
+                      <span className="record-name">{entry.name}</span>
+                    </div>
+                  </TableCell>
+                  {columns.slice(1).map(column => (
+                    <TableCell key={column.id} headers={column.headerIds.map(id => `heading-${id}`).join(' ')}>
+                      <CellValue entry={entry} column={column} />
+                    </TableCell>
+                  ))}
+                </TableRow>
+              );
+            })}
+          </TableBody>
+        </Table>
+        {!rows.length && <p className="empty">Todavía no hay registros.</p>}
       </section>
-      {showCSV && importing && <CSVImporter onClose={() => setImporting(false)} onImported={() => {
-        setImporting(false);
-        load();
-      }} />}
     </main>
   );
 }

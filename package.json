@@ -10,7 +10,8 @@
     "build": "next build",
     "start": "next start",
     "lint": "eslint . --ignore-pattern .sites-runtime --ignore-pattern dist",
-    "test:load": "node scripts/test-load.mjs"
+    "test:load": "node scripts/test-load.mjs",
+    "data:update": "node scripts/update-table.mjs"
   },
   "dependencies": {
     "@base-ui/react": "^1.7.0",
