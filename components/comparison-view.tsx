@@ -72,7 +72,7 @@ function CellValue({ entry, column }: { entry: Entry; column: Leaf }) {
   return <span className="cell-text">{value}</span>;
 }
 
-export default function ComparisonView() {
+export default function ComparisonView({ showCSV = false }: { showCSV?: boolean }) {
   const [importing, setImporting] = useState(false);
   const [table, setTable] = useState<ReturnType<typeof readTable> | null>(null);
   const [error, setError] = useState('');
@@ -180,12 +180,14 @@ export default function ComparisonView() {
             {fullscreen ? <Minimize size={16} /> : <Maximize size={16} />}
             {fullscreen ? 'Salir de pantalla completa' : 'Pantalla completa'}
           </button>
-          <button className="outline" type="button" disabled={!table || !!error} onClick={() => setImporting(true)}>
-            <Upload size={16} />Importar CSV
-          </button>
-          <button className="outline" type="button" disabled={!rows.length || !!error} onClick={downloadCSV}>
-            <Download size={16} />Descargar CSV
-          </button>
+          {showCSV && <>
+            <button className="outline" type="button" disabled={!table || !!error} onClick={() => setImporting(true)}>
+              <Upload size={16} />Importar CSV
+            </button>
+            <button className="outline" type="button" disabled={!rows.length || !!error} onClick={downloadCSV}>
+              <Download size={16} />Descargar CSV
+            </button>
+          </>}
         </div>
       </div>
       <section className="panel" aria-labelledby="comparison-title" style={tableStyle}>
@@ -247,7 +249,7 @@ export default function ComparisonView() {
           </>
         )}
       </section>
-      {importing && <CSVImporter onClose={() => setImporting(false)} onImported={() => {
+      {showCSV && importing && <CSVImporter onClose={() => setImporting(false)} onImported={() => {
         setImporting(false);
         load();
       }} />}

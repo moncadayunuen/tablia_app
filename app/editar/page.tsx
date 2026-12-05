@@ -1,5 +1,5 @@
-import { redirect } from "next/navigation";
+import ComparisonView from "@/components/comparison-view";
 
 export default function EditorPage() {
-  redirect("/");
+  return <ComparisonView showCSV />;
 }

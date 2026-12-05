@@ -11,7 +11,7 @@ npm ci
 npm run dev
 ```
 
-Los registros, encabezados y preferencias se guardan en `localStorage`. Cada navegador empieza con las cinco familias de ejemplo. La página principal muestra la tabla y ofrece **Importar CSV** para actualizar la copia del navegador. Los cambios no se comparten entre visitantes ni entre el sitio publicado y localhost.
+Los registros, encabezados y preferencias se guardan en `localStorage`. Cada navegador empieza con las cinco familias de ejemplo. La página principal muestra la tabla. Abre `/editar` para importar o descargar el CSV de la copia del navegador. Los cambios no se comparten entre visitantes ni entre el sitio publicado y localhost.
 
 ## Vercel
 
@@ -38,7 +38,7 @@ Logotipo e imagen social proporcionados por la usuaria. Paleta: azul noche `#0f1
 
 ### Importación semanal CSV
 
-En **Importar CSV**, selecciona un archivo UTF-8 (máximo 1,5 MB y 200 filas), revisa la vista previa y confirma. Deja el ID vacío para registros nuevos; conserva el ID para actualizar. Sin ID, la coincidencia se realiza por nombre, clasificación y familia principal. Las celdas vacías conservan el contenido anterior. Las columnas omitidas permanecen intactas.
+En `/editar`, abre **Importar CSV** y selecciona un archivo UTF-8 (máximo 1,5 MB y 200 filas), revisa la vista previa y confirma. Deja el ID vacío para registros nuevos; conserva el ID para actualizar. Sin ID, la coincidencia se realiza por nombre, clasificación y familia principal. Las celdas vacías conservan el contenido anterior. Las columnas omitidas permanecen intactas.
 
 Los encabezados con `>` crean niveles, por ejemplo `Fuentes del derecho > Escritas > Códigos [casilla]`. Se reutilizan las columnas existentes; una columna convertida en grupo conserva sus datos en **General**. Las columnas nuevas son de texto salvo el sufijo `[casilla]`. Las casillas aceptan Sí/No, true/false, 1/0 o X/✓ para marcar. Se admiten comas, punto y coma y tabulaciones. Incluye `Sistema analizado`; para antecedentes incluye `Familia principal`. Una familia nueva puede aparecer en otra fila del mismo archivo.
 
