@@ -41,8 +41,19 @@ export function headerRows(columns: Column[]) {
   visit(columns,0); return rows;
 }
 export function csvRows(entries: Entry[], columns: Column[], families: Entry[]) {
-  const cols=leaves(columns);
-  return [['ID','Clasificación','Familia principal','Grupo de filas',...cols.map(c=>c.path.join(' > '))],...entries.map(e=>[e.id,e.kind,e.parent?families.find(f=>f.id===e.parent)?.name||'':'',e.rowGroup,...cols.map(c=>c.input==='checkbox'?(valueFor(e,c)==='true'?'Sí':valueFor(e,c)==='false'?'No':valueFor(e,c)):valueFor(e,c))])];
+  const cols = leaves(columns);
+  const headings = cols.map(column => column.path.join(' > ') + (column.input === 'checkbox' ? ' [casilla]' : ''));
+  return [
+    ['ID', 'Clasificación', 'Familia principal', 'Grupo de filas', ...headings],
+    ...entries.map(entry => [
+      entry.id, entry.kind, entry.parent ? families.find(family => family.id === entry.parent)?.name ?? '' : '', entry.rowGroup,
+      ...cols.map(column => {
+        const value = valueFor(entry, column);
+        if (column.input !== 'checkbox') return value;
+        return value === 'true' ? 'Sí' : value === 'false' ? 'No' : value;
+      }),
+    ]),
+  ];
 }
 
 // Group siblings without merging identically named groups from different families.

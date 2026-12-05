@@ -1,12 +1,12 @@
 "use client";
 
 import { useEffect, useState, type CSSProperties } from 'react';
-import { Check, CornerDownRight, Maximize, Minimize, Upload } from 'lucide-react';
+import { Check, CornerDownRight, Download, Maximize, Minimize, Upload } from 'lucide-react';
 import { Toaster, toast } from 'sonner';
 import { Table, TableHeader, TableHead, TableRow, TableBody, TableCell } from '@/components/ui/table';
 import CSVImporter from '@/components/csv-importer';
 import { defaultAppearance, ink } from '@/lib/appearance';
-import { groupRows, groupSpan, headerRows, leaves, valueFor, type Column, type Leaf } from '@/lib/columns';
+import { csvRows, groupRows, groupSpan, headerRows, leaves, valueFor, type Column, type Leaf } from '@/lib/columns';
 import { readTable, tableStorageKey } from '@/lib/local-table';
 import type { Entry } from '@/lib/atlas';
 
@@ -63,7 +63,9 @@ function CellValue({ entry, column }: { entry: Entry; column: Leaf }) {
       </div>
     );
   }
-  if (!value) return <span className="missing">Por completar</span>;
+  if (!value.trim() || value.trim().toLowerCase() === 'por completar') {
+    return <span className="missing">-</span>;
+  }
   if (column.field === 'type') {
     return <span className="badge">{value}</span>;
   }
@@ -154,6 +156,20 @@ export default function ComparisonView() {
     '--print-scale': Math.min(1, 1495 / Math.max(width, printWidth, 1)),
   } as CSSProperties;
 
+  function downloadCSV() {
+    const cells = csvRows(rows, columnTree, entries.filter(entry => entry.kind === 'family'));
+    const csv = cells.map(row => row.map(value => {
+      const safeValue = /^[=+\-@\t\r\n]/.test(value) ? "'" + value : value;
+      return '"' + safeValue.replaceAll('"', '""') + '"';
+    }).join(',')).join('\r\n');
+    const url = URL.createObjectURL(new Blob(['\uFEFF', csv], { type: 'text/csv;charset=utf-8' }));
+    const link = document.createElement('a');
+    link.href = url;
+    link.download = 'tabla-comparativa-completa.csv';
+    link.click();
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
+  }
+
   return (
     <main className="table-view">
       <Toaster richColors position="bottom-right" />
@@ -166,6 +182,9 @@ export default function ComparisonView() {
           </button>
           <button className="outline" type="button" disabled={!table || !!error} onClick={() => setImporting(true)}>
             <Upload size={16} />Importar CSV
+          </button>
+          <button className="outline" type="button" disabled={!rows.length || !!error} onClick={downloadCSV}>
+            <Download size={16} />Descargar CSV
           </button>
         </div>
       </div>
